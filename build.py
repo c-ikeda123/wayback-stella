@@ -28,7 +28,7 @@ def fmt(ts):
 
 def build_one(t, ts):
     d = os.path.join(OUT, t, ts)
-    if os.path.exists(os.path.join(d, "header.json")):
+    if os.path.exists(os.path.join(d, "score.json")):
         return True
     src = BASE.format(t=t)
     try:
@@ -37,8 +37,13 @@ def build_one(t, ts):
         print("header fallback", t, ts, e)
         header = {"name": TABLES[t], "symbol": t}
     header["name"] = f"{header.get('name', TABLES[t])} ({fmt(ts)})"
-    header["data_url"] = WB.format(ts=ts, url=src + "score.json")
+    # 譜面データもこのサイトに置く（beatoraja が web.archive.org に直接アクセスしないようにする）
+    data = get(WB.format(ts=ts, url=src + "score.json"))
+    json.loads(data)  # 壊れたデータは置かない
+    header["data_url"] = "score.json"
     os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, "score.json"), "wb") as f:
+        f.write(data)
     with open(os.path.join(d, "header.json"), "w", encoding="utf-8") as f:
         json.dump(header, f, ensure_ascii=False)
     with open(os.path.join(d, "table.html"), "w", encoding="utf-8") as f:
