@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stella / Satellite 過去版 難易度表URLジェネレーター</title>
+<meta name="claude:search" content="Stella・Satellite難易度表の過去版をWayback Machineの保存日から選び、beatoraja/LR2用の登録URLを作るページ。">
+<style>
+:root{--bg:#0f1115;--fg:#e8e8ea;--mut:#9aa0aa;--ac:#7cc4ff;--card:#181b22;--bd:#2a2f3a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,"Hiragino Sans","Yu Gothic UI",sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:28px 0 8px;color:var(--ac)}
+p.m,small{color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px;margin:12px 0}
+label{display:block;margin:8px 0 4px;color:var(--mut);font-size:13px}
+select,input{background:#0c0e12;color:var(--fg);border:1px solid var(--bd);border-radius:6px;padding:8px;font:inherit;width:100%}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.out{display:flex;gap:8px;margin-top:12px}.out input{font-family:ui-monospace,Consolas,monospace;font-size:13px}
+button{background:var(--ac);color:#06121d;border:0;border-radius:6px;padding:8px 14px;font-weight:600;cursor:pointer;white-space:nowrap}
+button.s{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:left}
+td button{padding:4px 10px;font-size:12px}
+#snaps{max-height:360px;overflow:auto}
+code{background:#0c0e12;padding:1px 5px;border-radius:4px}
+ol li{margin:4px 0}
+</style>
+</head>
+<body><main>
+<h1>Stella / Satellite 過去版 難易度表URLジェネレーター</h1>
+<p class="m">Wayback Machine に保存された過去の Stella（st）/ Satellite（sl）難易度表を、beatoraja や BeMusicSeeker（LR2用）にそのまま登録できるURLを作ります。</p>
+
+<div class="card">
+  <div class="row">
+    <div><label>難易度表</label>
+      <select id="tbl">
+        <option value="st">Stella（st）</option>
+        <option value="sl">Satellite（sl）</option>
+      </select></div>
+    <div><label>Wayback Machine 保存日（UTC）</label>
+      <select id="snap" disabled><option>読み込み中…</option></select></div>
+  </div>
+  <div class="out"><input id="url" readonly><button id="copy">コピー</button></div>
+  <small id="st"></small>
+</div>
+<div class="card"><small>beatoraja：ランチャーの難易度表URLに追加<br>LR2：BeMusicSeeker に難易度表として追加し、LR2用フォルダを出力</small></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=s=>`${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)} ${s.slice(8,10)}:${s.slice(10,12)}`;
+function build(){const t=$('tbl').value,s=$('snap').value;$('url').value=s?new URL(`${t}/${s}/table.html`,location.href).href:''}
+let DATA=null;
+async function load(){
+  const t=$('tbl').value,sel=$('snap');
+  sel.disabled=true;sel.innerHTML='<option>読み込み中…</option>';$('url').value='';$('st').textContent='';
+  try{
+    if(!DATA)DATA=await (await fetch('snapshots.json',{cache:'no-cache'})).json();
+    const rows=DATA[t]||[];if(!rows.length)throw 0;
+    sel.innerHTML=rows.map(s=>`<option value="${s}">${fmt(s)}</option>`).join('');
+    sel.disabled=false;$('st').textContent=`内容が更新された保存版 ${rows.length} 件`;build();
+  }catch(e){sel.innerHTML='<option value="">取得失敗</option>';$('st').textContent='snapshots.json を読み込めませんでした'}
+}
+$('tbl').onchange=load;$('snap').onchange=build;
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('url').value);$('copy').textContent='コピー済';setTimeout(()=>$('copy').textContent='コピー',1200)}catch(e){$('url').select()}};
+load();
+</script>
+</body></html>
