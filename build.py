@@ -1,5 +1,5 @@
 """Wayback Machine から Stella/Satellite の保存版を列挙し、docs/ に登録用ファイルを生成する。"""
-import json, os, time, urllib.request, urllib.error
+import json, os, time, concurrent.futures, urllib.request, urllib.error
 
 TABLES = {"st": "Stella", "sl": "Satellite"}
 BASE = "https://stellabms.xyz/{t}/"
@@ -7,15 +7,15 @@ WB = "https://web.archive.org/web/{ts}id_/{url}"
 OUT = "docs"
 UA = {"User-Agent": "wayback-stella-builder/1.0"}
 
-def get(url, tries=4):
+def get(url, tries=3):
     for i in range(tries):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
                 return r.read()
         except (urllib.error.URLError, TimeoutError) as e:
             if i == tries - 1:
                 raise
-            time.sleep(5 * (i + 1))
+            time.sleep(3)
 
 def snapshots(t):
     url = ("https://web.archive.org/cdx/search/cdx?url=" + BASE.format(t=t)[8:] + "score.json"
@@ -50,17 +50,25 @@ def build_one(t, ts):
         f.write('<!DOCTYPE html><html><head><meta charset="utf-8">'
                 '<meta name="bmstable" content="header.json">'
                 f'<title>{header["name"]}</title></head><body>{header["name"]}</body></html>')
-    time.sleep(1.5)
     return True
+
+def safe(t, ts):
+    try:
+        return build_one(t, ts)
+    except Exception as e:
+        print("error", t, ts, e, flush=True)
+        return False
 
 def main():
     index = {}
     for t in TABLES:
         ts_list = snapshots(t)
         print(t, len(ts_list), "snapshots")
-        for ts in ts_list:
-            build_one(t, ts)
-        index[t] = sorted(ts_list, reverse=True)
+        # 保存版ごとの取得を並列化（Wayback は1件ずつだと遅い）
+        with concurrent.futures.ThreadPoolExecutor(6) as ex:
+            for ts, r in zip(ts_list, ex.map(lambda x: safe(t, x), ts_list)):
+                print(t, ts, "ok" if r else "FAILED", flush=True)
+        index[t] = sorted([x for x in ts_list if os.path.exists(os.path.join(OUT, t, x, "score.json"))], reverse=True)
     with open(os.path.join(OUT, "snapshots.json"), "w") as f:
         json.dump(index, f)
 
