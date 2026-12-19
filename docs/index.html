@@ -74,6 +74,9 @@ async function showDiff(){
   try{
     const d=await getJ(`${cur}/diff.json`);
     if(!d.prev){box.innerHTML='<small>最初の表のため、比較対象がありません。</small>';return}
+    const n=x=>{const v=parseInt(x,10);return isNaN(v)?999:v};
+    const by=k=>(a,b)=>n(a[k])-n(b[k])||String(a.title).localeCompare(String(b.title),'ja');
+    d.added.sort(by('level'));d.removed.sort(by('level'));d.changed.sort((a,b)=>n(a.from)-n(b.from)||n(a.to)-n(b.to)||String(a.title).localeCompare(String(b.title),'ja'));
     const sec=(h,a,f)=>`<h3>${h}（${a.length}件）</h3>`+(a.length?`<ul>${a.map(f).join('')}</ul>`:'');
     box.innerHTML=`<small>前の${$('src').value==='h'?'更新日':'保存版'} ${fmt(d.prev)} との差分</small>`+
       sec('追加',d.added,e=>`<li>${esc(t+e.level)} ${esc(e.title)}</li>`)+
