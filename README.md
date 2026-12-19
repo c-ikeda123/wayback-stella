@@ -10,4 +10,5 @@ Stella / Satellite 難易度表の過去版（Wayback Machine 保存版）を be
 
 ## 更新履歴から作る表（docs/h/）
 - `data/stella_history.json`：stellabms.xyz の更新履歴（/history）を全件取得したもの。サイトがCloudflareで自動アクセスを止めているため、ブラウザで手動取得して置き換える。
+- `data/stella_extra.json`：履歴に md5 がない譜面の md5（各スレッドから取得）と、取得時点の現行表。
 - `python gen_history.py` で `docs/h/<st|sl>/<YYYYMMDD>/` に更新日ごとの表と差分が作られる。

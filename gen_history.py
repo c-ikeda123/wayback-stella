@@ -6,6 +6,7 @@
 import json, os, bisect, collections
 
 HIST = "data/stella_history.json"
+EXTRA = "data/stella_extra.json"  # {"songs": {songId: {md5, sha256, title, artist}}, "scores": {st: [...], ...}, "fetched": ISO}
 OUT = "docs/h"
 F = ["time", "tid", "sid", "md5", "type", "table", "to", "orig", "chg", "title", "stable", "slevel", "status"]
 TABLES = {"ST": ("st", "Stella"), "SL": ("sl", "Satellite")}
@@ -17,8 +18,14 @@ def load_rows():
     return sorted([r for r in rows if r["status"] == "accept"], key=lambda r: (r["time"], r["tid"]))
 
 
-def load_snaps(t):
-    """保存版を古い順に [(iso, {md5: entry})] で返す。"""
+def load_extra():
+    if not os.path.exists(EXTRA):
+        return {"songs": {}, "scores": {}, "fetched": None}
+    return json.load(open(EXTRA, encoding="utf-8"))
+
+
+def load_snaps(t, extra):
+    """保存版（と取得時点の現行表）を古い順に [(iso, {md5: entry})] で返す。"""
     idx = json.load(open("docs/snapshots.json"))
     out = []
     for ts in sorted(idx.get(t, [])):
@@ -26,6 +33,8 @@ def load_snaps(t):
         if os.path.exists(p):
             iso = f"{ts[:4]}-{ts[4:6]}-{ts[6:8]}T{ts[8:10]}:{ts[10:12]}:{ts[12:14]}Z"
             out.append((iso, {e["md5"]: e for e in json.load(open(p, encoding="utf-8")) if e.get("md5")}))
+    if extra["scores"].get(t) and extra["fetched"]:
+        out.append((extra["fetched"], {e["md5"]: e for e in extra["scores"][t] if e.get("md5")}))
     return out
 
 
@@ -43,11 +52,15 @@ def nearest(snaps, at, key):
 
 def main():
     rows = load_rows()
+    extra = load_extra()
     md5 = {r["sid"]: r["md5"] for r in rows if r["md5"]}
+    for sid, e in extra["songs"].items():
+        if e.get("md5"):
+            md5.setdefault(int(sid), e["md5"])
     hist_md5 = set(md5.values())
     index = {}
     for T, (t, name) in TABLES.items():
-        snaps = load_snaps(t)
+        snaps = load_snaps(t, extra)
         mem, lv, last = collections.defaultdict(list), collections.defaultdict(list), {}
         dates = set()
         for r in rows:
