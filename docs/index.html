@@ -36,7 +36,7 @@ ol li{margin:4px 0}
     <div><label>元データ</label>
       <select id="src"><option value="h">Stella更新履歴から作成（2018年〜）</option><option value="w">Wayback Machine 保存版</option></select></div>
   </div>
-  <div id="pickH"><label>日付（この日以前で最後の更新日の表になります）</label><input id="date" type="date"></div>
+  <div id="pickH"><label>Stella 更新日</label><select id="date"></select></div>
   <div id="pickW" hidden><label>Wayback Machine 保存日（UTC）</label><select id="snap"></select></div>
   <div class="out"><input id="url" readonly><button id="copy">コピー</button></div>
   <small id="st"></small>
@@ -53,18 +53,15 @@ const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let H=null,W=null,cur='';
 async function getJ(u){return (await fetch(u,{cache:'no-cache'})).json()}
 function pickH(){
-  const t=$('tbl').value,list=(H[t]||[]).map(x=>x.date),v=$('date').value.replaceAll('-','');
-  let d=null;for(const x of list)if(x<=v)d=x;
-  if(!d){cur='';$('url').value='';$('st').textContent=`${fmt(list[0])} より前の表はありません`;$('diff').innerHTML='';return}
-  const e=H[t].find(x=>x.date===d);
-  cur=`h/${t}/${d}`;$('st').textContent=`${fmt(d)} 更新時点の表（${e.count}譜面）`;
+  const t=$('tbl').value,d=$('date').value,e=(H[t]||[]).find(x=>x.date===d);
+  cur=e?`h/${t}/${d}`:'';$('st').textContent=e?`${fmt(d)} 更新時点の表（${e.count}譜面）`:'';
 }
 function pickW(){const s=$('snap').value;cur=s?`${$('tbl').value}/${s}`:'';$('st').textContent=s?'Wayback Machine 保存版':''}
 async function refresh(){
   const t=$('tbl').value,h=$('src').value==='h';
   $('pickH').hidden=!h;$('pickW').hidden=h;
   try{
-    if(h){H=H||await getJ('h/index.json');const l=H[t];$('date').min=fmt(l[0].date);if(!$('date').value)$('date').value=fmt(l.at(-1).date);pickH()}
+    if(h){H=H||await getJ('h/index.json');const l=H[t],old=$('date').value;if($('date').dataset.t!==t){$('date').innerHTML=[...l].reverse().map(x=>`<option value="${x.date}">${fmt(x.date)}（${x.count}譜面）</option>`).join('');$('date').dataset.t=t;}if(l.some(x=>x.date===old))$('date').value=old;pickH()}
     else{W=W||await getJ('snapshots.json');$('snap').innerHTML=(W[t]||[]).map(s=>`<option value="${s}">${fmt(s)}</option>`).join('');pickW()}
   }catch(e){$('st').textContent='一覧を読み込めませんでした';cur=''}
   $('url').value=cur?new URL(`${cur}/table.html`,location.href).href:'';
