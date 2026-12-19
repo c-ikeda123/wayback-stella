@@ -59,6 +59,29 @@ def safe(t, ts):
         print("error", t, ts, e, flush=True)
         return False
 
+def load(t, ts):
+    with open(os.path.join(OUT, t, ts, "score.json"), encoding="utf-8") as f:
+        return {e["md5"]: e for e in json.load(f) if e.get("md5")}
+
+def make_diffs(t, stamps):
+    """各保存版について、1つ前の保存版との差分（追加・削除・レベル変更）を diff.json に書く。"""
+    prev = None
+    for ts in sorted(stamps):
+        cur = load(t, ts)
+        diff = {"prev": None, "added": [], "removed": [], "changed": []}
+        if prev:
+            pts, p = prev
+            diff["prev"] = pts
+            row = lambda e: {"title": e.get("title", ""), "level": str(e.get("level", ""))}
+            diff["added"] = [row(cur[k]) for k in cur if k not in p]
+            diff["removed"] = [row(p[k]) for k in p if k not in cur]
+            diff["changed"] = [{"title": cur[k].get("title", ""), "from": str(p[k].get("level", "")),
+                                "to": str(cur[k].get("level", ""))}
+                               for k in cur if k in p and str(cur[k].get("level")) != str(p[k].get("level"))]
+        with open(os.path.join(OUT, t, ts, "diff.json"), "w", encoding="utf-8") as f:
+            json.dump(diff, f, ensure_ascii=False)
+        prev = (ts, cur)
+
 def main():
     index = {}
     for t in TABLES:
@@ -69,6 +92,8 @@ def main():
             for ts, r in zip(ts_list, ex.map(lambda x: safe(t, x), ts_list)):
                 print(t, ts, "ok" if r else "FAILED", flush=True)
         index[t] = sorted([x for x in ts_list if os.path.exists(os.path.join(OUT, t, x, "score.json"))], reverse=True)
+    for t, stamps in index.items():
+        make_diffs(t, stamps)
     with open(os.path.join(OUT, "snapshots.json"), "w") as f:
         json.dump(index, f)
 
