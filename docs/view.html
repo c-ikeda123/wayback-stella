@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>難易度表</title>
+<style>
+:root{--bg:#0f1115;--fg:#e8e8ea;--mut:#9aa0aa;--ac:#7cc4ff;--card:#181b22;--bd:#2a2f3a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,"Hiragino Sans","Yu Gothic UI",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:22px;margin:0 0 4px}.m{color:var(--mut);margin:0 0 12px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:1}
+nav a{color:var(--ac);text-decoration:none;border:1px solid var(--bd);border-radius:6px;padding:2px 8px;font-size:13px}
+input{background:#0c0e12;color:var(--fg);border:1px solid var(--bd);border-radius:6px;padding:8px;font:inherit;width:100%;max-width:360px}
+h2{font-size:16px;margin:20px 0 6px;color:var(--ac)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--bd);border-radius:8px}
+td{padding:5px 10px;border-bottom:1px solid var(--bd);vertical-align:top}
+td.a{color:var(--mut);width:35%}
+.hidden{display:none}
+</style>
+</head>
+<body><main>
+<h1 id="title">読み込み中…</h1>
+<p class="m" id="info"></p>
+<input id="q" placeholder="曲名・アーティストで絞り込み">
+<nav id="nav"></nav>
+<div id="list"></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const p=new URLSearchParams(location.search).get('t')||'';
+async function main(){
+  if(!/^(h\/)?(st|sl)\/\d{8,14}$/.test(p)){$('title').textContent='表が指定されていません';return}
+  const [h,s]=await Promise.all(['header.json','score.json'].map(f=>fetch(`${p}/${f}`).then(r=>r.json())));
+  const sym=h.symbol||'';
+  document.title=h.name;$('title').textContent=h.name;$('info').textContent=`${s.length}譜面`;
+  const n=x=>{const v=parseInt(x,10);return isNaN(v)?999:v};
+  const g={};for(const e of s)(g[e.level]=g[e.level]||[]).push(e);
+  const lv=Object.keys(g).sort((a,b)=>n(a)-n(b));
+  $('nav').innerHTML=lv.map(l=>`<a href="#l${esc(l)}">${esc(sym+l)}（${g[l].length}）</a>`).join('');
+  $('list').innerHTML=lv.map(l=>`<section data-l="${esc(l)}"><h2 id="l${esc(l)}">${esc(sym+l)}（${g[l].length}譜面）</h2><table>`+
+    g[l].sort((a,b)=>String(a.title).localeCompare(String(b.title),'ja')).map(e=>`<tr data-k="${esc((e.title+' '+(e.artist||'')).toLowerCase())}"><td>${esc(e.title)}</td><td class="a">${esc(e.artist)}</td></tr>`).join('')+'</table></section>').join('');
+  $('q').oninput=()=>{const q=$('q').value.toLowerCase();
+    for(const sec of document.querySelectorAll('section')){let c=0;for(const tr of sec.querySelectorAll('tr')){const hit=!q||tr.dataset.k.includes(q);tr.classList.toggle('hidden',!hit);c+=hit}sec.classList.toggle('hidden',!c)}};
+}
+main().catch(()=>{$('title').textContent='表を読み込めませんでした'});
+}
+</script>
+</body></html>

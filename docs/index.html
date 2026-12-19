@@ -17,7 +17,8 @@ select,input{background:#0c0e12;color:var(--fg);border:1px solid var(--bd);borde
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .out{display:flex;gap:8px;margin-top:12px}.out input{font-family:ui-monospace,Consolas,monospace;font-size:13px}
 button{background:var(--ac);color:#06121d;border:0;border-radius:6px;padding:8px 14px;font-weight:600;cursor:pointer;white-space:nowrap}
-button.s{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+a.btn{display:inline-flex;align-items:center;border-radius:6px;padding:8px 14px;font-weight:600;white-space:nowrap;text-decoration:none}
+a.btn.s,button.s{background:transparent;color:var(--ac);border:1px solid var(--ac)}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:left}
 td button{padding:4px 10px;font-size:12px}
 #diff h3{font-size:14px;margin:12px 0 4px}#diff ul{margin:0;padding-left:20px;font-size:13px;max-height:240px;overflow:auto}
@@ -38,7 +39,7 @@ ol li{margin:4px 0}
   </div>
   <div id="pickH"><label>Stella 更新日</label><select id="date"></select></div>
   <div id="pickW" hidden><label>Wayback Machine 保存日（UTC）</label><select id="snap"></select></div>
-  <div class="out"><input id="url" readonly><button id="copy">コピー</button></div>
+  <div class="out"><input id="url" readonly><button id="copy">コピー</button><a id="view" class="btn s" target="_blank" rel="noopener">表を見る</a></div>
   <small id="st"></small>
 </div>
 <div class="card" id="diff"></div>
@@ -65,6 +66,7 @@ async function refresh(){
     else{W=W||await getJ('snapshots.json');$('snap').innerHTML=(W[t]||[]).map(s=>`<option value="${s}">${fmt(s)}</option>`).join('');pickW()}
   }catch(e){$('st').textContent='一覧を読み込めませんでした';cur=''}
   $('url').value=cur?new URL(`${cur}/table.html`,location.href).href:'';
+  $('view').href=cur?`view.html?t=${encodeURIComponent(cur).replaceAll('%2F','/')}`:'#';$('view').hidden=!cur;
   showDiff();
 }
 async function showDiff(){
