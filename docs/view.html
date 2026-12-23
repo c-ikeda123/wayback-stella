@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>難易度表</title>
+<title>Wayback Stellaverse</title>
 <style>
 :root{--bg:#0f1115;--fg:#e8e8ea;--mut:#9aa0aa;--ac:#7cc4ff;--card:#181b22;--bd:#2a2f3a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,"Hiragino Sans","Yu Gothic UI",sans-serif}
@@ -32,7 +32,7 @@ const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const p=new URLSearchParams(location.search).get('t')||'';
 async function main(){
-  if(!/^(h\/)?(st|sl)\/\d{8,14}$/.test(p)){$('title').textContent='表が指定されていません';return}
+  if(!/^h\/(st|sl)\/\d{8}$/.test(p)){$('title').textContent='表が指定されていません';return}
   const [h,s]=await Promise.all(['header.json','score.json'].map(f=>fetch(`${p}/${f}`).then(r=>r.json())));
   const sym=h.symbol||'';
   document.title=h.name;$('title').textContent=h.name;$('info').textContent=`${s.length}譜面`;

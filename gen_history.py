@@ -1,7 +1,7 @@
 """Stella 更新履歴（data/stella_history.json）から、更新日ごとの Stella/Satellite 表を docs/h/ に作る。
 
 - 表に入っている譜面とレベルは、更新履歴の承認済み項目（正式追加・正式削除・レベル変更・表の移動）から作る。
-- 更新履歴に出てこない譜面や、他の表へ移った譜面のレベルは、Wayback Machine の保存版（docs/<t>/<ts>/score.json）で補う。
+- 更新履歴に出てこない譜面や、他の表へ移った譜面のレベルは、Wayback Machine の保存版（data/wayback/）で補う。
 """
 import json, os, bisect, collections
 
@@ -26,10 +26,10 @@ def load_extra():
 
 def load_snaps(t, extra):
     """保存版（と取得時点の現行表）を古い順に [(iso, {md5: entry})] で返す。"""
-    idx = json.load(open("docs/snapshots.json"))
+    idx = json.load(open("data/wayback/snapshots.json"))
     out = []
     for ts in sorted(idx.get(t, [])):
-        p = f"docs/{t}/{ts}/score.json"
+        p = f"data/wayback/{t}/{ts}/score.json"
         if os.path.exists(p):
             iso = f"{ts[:4]}-{ts[4:6]}-{ts[6:8]}T{ts[8:10]}:{ts[10:12]}:{ts[12:14]}Z"
             out.append((iso, {e["md5"]: e for e in json.load(open(p, encoding="utf-8")) if e.get("md5")}))
@@ -114,11 +114,11 @@ def main():
             # header.json（コースは日付に最も近い保存版のものを使う）
             hdr = {"name": f"{name} ({day})", "symbol": t, "data_url": "score.json"}
             hs = [(abs(int(iso[:10].replace("-", "")) - int(day.replace("-", ""))), ts)
-                  for ts in json.load(open("docs/snapshots.json")).get(t, [])
+                  for ts in json.load(open("data/wayback/snapshots.json")).get(t, [])
                   for iso in [f"{ts[:4]}-{ts[4:6]}-{ts[6:8]}"]]
             for _, ts in sorted(hs):
                 try:
-                    h = json.load(open(f"docs/{t}/{ts}/header.json", encoding="utf-8"))
+                    h = json.load(open(f"data/wayback/{t}/{ts}/header.json", encoding="utf-8"))
                     if h.get("course"):
                         hdr["course"] = h["course"]; break
                 except OSError:

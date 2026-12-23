@@ -3,8 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Stella / Satellite 過去版 難易度表URLジェネレーター</title>
-<meta name="claude:search" content="Stella・Satellite難易度表の過去版をWayback Machineの保存日から選び、beatoraja/LR2用の登録URLを作るページ。">
+<title>Wayback Stellaverse</title>
 <style>
 :root{--bg:#0f1115;--fg:#e8e8ea;--mut:#9aa0aa;--ac:#7cc4ff;--card:#181b22;--bd:#2a2f3a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,"Hiragino Sans","Yu Gothic UI",sans-serif}
@@ -28,65 +27,44 @@ ol li{margin:4px 0}
 </style>
 </head>
 <body><main>
-<h1>Stella / Satellite 過去版 難易度表URLジェネレーター</h1>
-<p class="m">指定した日付時点の Stella（st）/ Satellite（sl）難易度表を、beatoraja や BeMusicSeeker（LR2用）に登録できるURLを作ります。</p>
+<h1>Wayback Stellaverse</h1>
 <div class="card">
   <div class="row">
     <div><label>難易度表</label>
-      <select id="tbl"><option value="st">Stella（st）</option><option value="sl">Satellite（sl）</option></select></div>
-    <div><label>元データ</label>
-      <select id="src"><option value="h">Stella更新履歴から作成（2018年〜）</option><option value="w">Wayback Machine 保存版</option></select></div>
+      <select id="tbl"><option value="st">Stella</option><option value="sl">Satellite</option></select></div>
+    <div><label>更新日</label><select id="date"></select></div>
   </div>
-  <div id="pickH"><label>Stella 更新日</label><select id="date"></select></div>
-  <div id="pickW" hidden><label>Wayback Machine 保存日（UTC）</label><select id="snap"></select></div>
   <div class="out"><input id="url" readonly><button id="copy">コピー</button><a id="view" class="btn s" target="_blank" rel="noopener">表を見る</a></div>
-  <small id="st"></small>
 </div>
 <div class="card" id="diff"></div>
-<div class="card"><small>beatoraja：ランチャーの難易度表URLに追加<br>LR2：BeMusicSeeker に難易度表として追加し、LR2用フォルダを出力<br>
-更新履歴から作成した表は、Stella の更新履歴（承認済みの正式追加・削除・レベル変更・表の移動）をもとに作り、履歴にない譜面は Wayback Machine の保存版で補っています。譜面のダウンロードURLは含みません。</small></div>
 </main>
 <script>
 {
 const $=id=>document.getElementById(id);
-const fmt=s=>s.length>8?`${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)} ${s.slice(8,10)}:${s.slice(10,12)}`:`${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)}`;
+const fmt=s=>`${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)}`;
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-let H=null,W=null,cur='';
-async function getJ(u){return (await fetch(u,{cache:'no-cache'})).json()}
-function pickH(){
-  const t=$('tbl').value,d=$('date').value,e=(H[t]||[]).find(x=>x.date===d);
-  cur=e?`h/${t}/${d}`:'';$('st').textContent=e?`${fmt(d)} 更新時点の表（${e.count}譜面）`:'';
-}
-function pickW(){const s=$('snap').value;cur=s?`${$('tbl').value}/${s}`:'';$('st').textContent=s?'Wayback Machine 保存版':''}
+const n=x=>{const v=parseInt(x,10);return isNaN(v)?999:v};
+let H=null,cur='';
+const getJ=u=>fetch(u,{cache:'no-cache'}).then(r=>r.json());
 async function refresh(){
-  const t=$('tbl').value,h=$('src').value==='h';
-  $('pickH').hidden=!h;$('pickW').hidden=h;
-  try{
-    if(h){H=H||await getJ('h/index.json');const l=H[t],old=$('date').value;if($('date').dataset.t!==t){$('date').innerHTML=[...l].reverse().map(x=>`<option value="${x.date}">${fmt(x.date)}（${x.count}譜面）</option>`).join('');$('date').dataset.t=t;}if(l.some(x=>x.date===old))$('date').value=old;pickH()}
-    else{W=W||await getJ('snapshots.json');$('snap').innerHTML=(W[t]||[]).map(s=>`<option value="${s}">${fmt(s)}</option>`).join('');pickW()}
-  }catch(e){$('st').textContent='一覧を読み込めませんでした';cur=''}
-  $('url').value=cur?new URL(`${cur}/table.html`,location.href).href:'';
-  $('view').href=cur?`view.html?t=${encodeURIComponent(cur).replaceAll('%2F','/')}`:'#';$('view').hidden=!cur;
-  showDiff();
+  const t=$('tbl').value,sel=$('date');
+  H=H||await getJ('h/index.json');
+  if(sel.dataset.t!==t){sel.innerHTML=[...H[t]].reverse().map(x=>`<option value="${x.date}">${fmt(x.date)}（${x.count}譜面）</option>`).join('');sel.dataset.t=t}
+  cur=`h/${t}/${sel.value}`;
+  $('url').value=new URL(`${cur}/table.html`,location.href).href;
+  $('view').href=`view.html?t=${cur}`;
+  const d=await getJ(`${cur}/diff.json`),box=$('diff');
+  if(!d.prev){box.innerHTML='';return}
+  const by=k=>(a,b)=>n(a[k])-n(b[k])||String(a.title).localeCompare(String(b.title),'ja');
+  d.added.sort(by('level'));d.removed.sort(by('level'));
+  d.changed.sort((a,b)=>n(a.from)-n(b.from)||n(a.to)-n(b.to)||String(a.title).localeCompare(String(b.title),'ja'));
+  const sec=(h,a,f)=>`<h3>${h}（${a.length}件）</h3>`+(a.length?`<ul>${a.map(f).join('')}</ul>`:'');
+  box.innerHTML=`<small>${fmt(d.prev)} からの変更</small>`+
+    sec('追加',d.added,e=>`<li>${esc(t+e.level)} ${esc(e.title)}</li>`)+
+    sec('削除',d.removed,e=>`<li>${esc(t+e.level)} ${esc(e.title)}</li>`)+
+    sec('レベル変更',d.changed,e=>`<li>${esc(t+e.from)} → ${esc(t+e.to)} ${esc(e.title)}</li>`);
 }
-async function showDiff(){
-  const box=$('diff'),t=$('tbl').value;
-  if(!cur){box.innerHTML='';return}
-  box.textContent='差分を読み込み中…';
-  try{
-    const d=await getJ(`${cur}/diff.json`);
-    if(!d.prev){box.innerHTML='<small>最初の表のため、比較対象がありません。</small>';return}
-    const n=x=>{const v=parseInt(x,10);return isNaN(v)?999:v};
-    const by=k=>(a,b)=>n(a[k])-n(b[k])||String(a.title).localeCompare(String(b.title),'ja');
-    d.added.sort(by('level'));d.removed.sort(by('level'));d.changed.sort((a,b)=>n(a.from)-n(b.from)||n(a.to)-n(b.to)||String(a.title).localeCompare(String(b.title),'ja'));
-    const sec=(h,a,f)=>`<h3>${h}（${a.length}件）</h3>`+(a.length?`<ul>${a.map(f).join('')}</ul>`:'');
-    box.innerHTML=`<small>前の${$('src').value==='h'?'更新日':'保存版'} ${fmt(d.prev)} との差分</small>`+
-      sec('追加',d.added,e=>`<li>${esc(t+e.level)} ${esc(e.title)}</li>`)+
-      sec('削除',d.removed,e=>`<li>${esc(t+e.level)} ${esc(e.title)}</li>`)+
-      sec('レベル変更',d.changed,e=>`<li>${esc(t+e.from)} → ${esc(t+e.to)} ${esc(e.title)}</li>`);
-  }catch(e){box.innerHTML='<small>差分を読み込めませんでした</small>'}
-}
-$('tbl').onchange=refresh;$('src').onchange=refresh;$('date').onchange=refresh;$('snap').onchange=refresh;
+$('tbl').onchange=refresh;$('date').onchange=refresh;
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('url').value);$('copy').textContent='コピー済';setTimeout(()=>$('copy').textContent='コピー',1200)}catch(e){$('url').select()}};
 refresh();
 }
